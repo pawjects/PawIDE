@@ -374,8 +374,27 @@ document.addEventListener('DOMContentLoaded', () => {
     const sidePanel = document.getElementById('side-panel');
     const resizer1 = document.getElementById('resizer-1');
     const resizer2 = document.getElementById('resizer-2');
+    const resizerTerminal = document.getElementById('resizer-terminal');
     const editorPane = document.querySelector('.editor-pane');
     const previewPane = document.querySelector('.preview-pane');
+    const mainStage = document.querySelector('.main-stage');
+
+    const terminalPanel = document.getElementById('terminal-panel');
+    const btnToggleTerminal = document.getElementById('btn-toggle-terminal');
+    const statusTerminalBtn = document.getElementById('status-terminal');
+    const shellOutput = document.getElementById('shell-output');
+    const shellForm = document.getElementById('shell-form');
+    const shellInput = document.getElementById('shell-input');
+    const syslogOutput = document.getElementById('syslog-output');
+    const syslogCountEl = document.getElementById('syslog-count');
+    const iconMaximizeTerminal = document.getElementById('icon-maximize-terminal');
+
+    let terminalVisible = window.innerWidth > 900;
+    let activeTerminalTab = 'shell';
+    let terminalMaximized = false;
+    const shellHistory = [];
+    let shellHistoryIdx = -1;
+    const systemLogs = [];
 
     const fileListEl = document.getElementById('file-list');
     const editorTabsEl = document.getElementById('editor-tabs');
@@ -419,11 +438,45 @@ document.addEventListener('DOMContentLoaded', () => {
     // Start collapsed on narrow viewports so editor has full space
     if (window.innerWidth <= 900) {
         sidePanel.classList.add('collapsed');
+        terminalPanel.classList.add('hidden');
+        resizerTerminal.classList.add('hidden');
+        btnToggleTerminal.classList.remove('active');
     }
 
     // ==========================================
-    // Notifications
+    // Notifications & System Logs Helper
     // ==========================================
+    const formatTimestamp = () => new Date().toTimeString().slice(0, 8);
+
+    const logSystem = (level, message) => {
+        const entry = { level, message, time: formatTimestamp() };
+        systemLogs.push(entry);
+        if (systemLogs.length > 250) systemLogs.shift();
+        syslogCountEl.textContent = String(systemLogs.length);
+
+        const levelTags = { info: 'INFO', ok: 'OK', warn: 'WARN', error: 'ERR' };
+        const row = document.createElement('div');
+        row.className = `syslog-row syslog-${level}`;
+
+        const timeEl = document.createElement('span');
+        timeEl.className = 'syslog-time';
+        timeEl.textContent = entry.time;
+
+        const lvlEl = document.createElement('span');
+        lvlEl.className = 'syslog-level';
+        lvlEl.textContent = levelTags[level] || 'INFO';
+
+        const msgEl = document.createElement('span');
+        msgEl.className = 'syslog-msg';
+        msgEl.textContent = message;
+
+        row.appendChild(timeEl);
+        row.appendChild(lvlEl);
+        row.appendChild(msgEl);
+        syslogOutput.appendChild(row);
+        syslogOutput.scrollTop = syslogOutput.scrollHeight;
+    };
+
     const showNotification = (message) => {
         const el = document.createElement('div');
         el.className = 'notification';
@@ -446,6 +499,7 @@ document.addEventListener('DOMContentLoaded', () => {
         statusSaveState.textContent = 'Saved';
         renderExplorer();
         renderTabs();
+        logSystem('ok', `Workspace saved (${Object.keys(files).length} files)`);
         if (notify) showNotification('Workspace saved');
     };
 
@@ -607,24 +661,26 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    const createFile = (rawName) => {
+    const createFile = (rawName, initialContent = '') => {
         const name = rawName.trim().replace(/[^a-zA-Z0-9._-]/g, '');
-        if (!name) return;
+        if (!name) return null;
         if (name in files) {
             openFile(name);
-            return;
+            return name;
         }
-        files[name] = '';
-        savedSnapshot[name] = '';
+        files[name] = initialContent;
+        savedSnapshot[name] = initialContent;
         openTabs.push(name);
         localStorage.setItem(STORAGE_FILES_KEY, JSON.stringify(files));
         openFile(name);
+        logSystem('info', `Created file ${name}`);
         if (editorInstance) editorInstance.focus();
+        return name;
     };
 
     const deleteFile = (filename) => {
         const keys = Object.keys(files);
-        if (keys.length <= 1) return;
+        if (keys.length <= 1) return false;
         delete files[filename];
         delete savedSnapshot[filename];
         if (models.has(filename)) {
@@ -640,7 +696,9 @@ document.addEventListener('DOMContentLoaded', () => {
             renderTabs();
         }
         localStorage.setItem(STORAGE_FILES_KEY, JSON.stringify(files));
+        logSystem('info', `Deleted file ${filename}`);
         if (settings.autoRun) updatePreview();
+        return true;
     };
 
     // ==========================================
@@ -730,6 +788,13 @@ document.addEventListener('DOMContentLoaded', () => {
       } catch (err) {
         send('error', [err]);
       }
+    } else if (e.data && e.data.source === 'paw-term-repl') {
+      try {
+        const res = (0, eval)(e.data.code);
+        window.parent.postMessage({ source: 'paw-term-result', ok: true, message: serialize(res) }, '*');
+      } catch (err) {
+        window.parent.postMessage({ source: 'paw-term-result', ok: false, message: serialize(err) }, '*');
+      }
     }
   });
 })();
@@ -781,15 +846,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         previewFrame.srcdoc = combined;
+        const bundled = [...inlinedCss, ...inlinedJs];
+        if ('style.css' in files && !inlinedCss.has('style.css')) bundled.push('style.css');
+        if ('script.js' in files && !inlinedJs.has('script.js')) bundled.push('script.js');
+        logSystem('info', `Preview rebuilt (${bundled.length ? 'inlined ' + bundled.join(', ') : 'HTML only'})`);
     };
 
     // ==========================================
     // Console Rendering & REPL
     // ==========================================
-    const formatTimestamp = () => {
-        const d = new Date();
-        return d.toTimeString().slice(0, 8);
-    };
 
     const renderConsole = () => {
         const visible = consoleFilter === 'all'
@@ -854,6 +919,13 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('message', (e) => {
         if (e.data && e.data.source === 'paw-preview') {
             appendConsole(e.data.type, e.data.message);
+            if (e.data.type === 'error') {
+                logSystem('error', `[preview] ${e.data.message}`);
+            } else if (e.data.type === 'warn') {
+                logSystem('warn', `[preview] ${e.data.message}`);
+            }
+        } else if (e.data && e.data.source === 'paw-term-result') {
+            printShellLine(e.data.message, e.data.ok ? 'shell-info' : 'shell-error');
         }
     });
 
@@ -985,6 +1057,7 @@ document.addEventListener('DOMContentLoaded', () => {
         updateBreadcrumb();
         updateStatusBar();
         applySettingsUI();
+        logSystem('ok', `Monaco editor initialized (${Object.keys(files).length} workspace files)`);
         updatePreview();
     });
 
@@ -1149,6 +1222,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (editorInstance && window.monaco) {
             monaco.editor.setTheme(getMonacoThemeName());
         }
+        logSystem('info', `Color theme switched to ${next}`);
         showNotification(`Switched to ${next} theme`);
     };
 
@@ -1157,6 +1231,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const action = editorInstance.getAction('editor.action.formatDocument');
         if (action) {
             action.run();
+            logSystem('info', `Formatted ${currentFile}`);
             showNotification('Document formatted');
         }
     };
@@ -1175,6 +1250,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 URL.revokeObjectURL(url);
             }, idx * 140);
         });
+        logSystem('ok', `Exported ${Object.keys(files).length} workspace files`);
         showNotification(`Exported ${Object.keys(files).length} files`);
     };
 
@@ -1189,8 +1265,460 @@ document.addEventListener('DOMContentLoaded', () => {
         openFile('index.html');
         updatePreview();
         statusSaveState.textContent = 'Saved';
+        logSystem('warn', 'Workspace reset to default starter files');
         showNotification('Workspace reset to starter files');
     };
+
+    // ==========================================
+    // Bottom Terminal Panel & Virtual Shell (pawsh)
+    // ==========================================
+    const SHELL_COMMANDS = [
+        'help', 'ls', 'll', 'pwd', 'cat', 'touch', 'rm', 'open', 'wc',
+        'grep', 'echo', 'run', 'save', 'format', 'theme', 'whoami',
+        'date', 'history', 'node', 'eval', 'clear'
+    ];
+
+    const printShellLine = (text, className = '') => {
+        const line = document.createElement('div');
+        line.className = 'shell-line' + (className ? ` ${className}` : '');
+        line.textContent = text;
+        shellOutput.appendChild(line);
+        shellOutput.scrollTop = shellOutput.scrollHeight;
+    };
+
+    const printShellCommand = (rawCmd) => {
+        const line = document.createElement('div');
+        line.className = 'shell-line shell-cmd';
+
+        const prompt = document.createElement('span');
+        prompt.className = 'shell-prompt';
+        prompt.innerHTML = '<span class="prompt-user">paw@project-paw</span><span class="prompt-sep">:</span><span class="prompt-dir">~</span><span class="prompt-dollar">$</span> ';
+
+        const cmdText = document.createElement('span');
+        cmdText.textContent = rawCmd;
+
+        line.appendChild(prompt);
+        line.appendChild(cmdText);
+        shellOutput.appendChild(line);
+        shellOutput.scrollTop = shellOutput.scrollHeight;
+    };
+
+    const writeWorkspaceFile = (filename, content, append = false) => {
+        const clean = filename.trim().replace(/[^a-zA-Z0-9._-]/g, '');
+        if (!clean) return false;
+        const nextContent = append && (clean in files)
+            ? (files[clean] ? `${files[clean]}\n${content}` : content)
+            : content;
+        const existed = clean in files;
+        files[clean] = nextContent;
+        if (!existed) {
+            savedSnapshot[clean] = nextContent;
+            openTabs.push(clean);
+        }
+        if (models.has(clean)) {
+            models.get(clean).setValue(nextContent);
+        }
+        localStorage.setItem(STORAGE_FILES_KEY, JSON.stringify(files));
+        renderExplorer();
+        renderTabs();
+        updateBreadcrumb();
+        if (settings.autoRun) updatePreview();
+        logSystem('info', `${append ? 'Appended to' : 'Wrote'} ${clean} via terminal`);
+        return clean;
+    };
+
+    const parseShellArgs = (input) => {
+        const tokens = [];
+        let current = '';
+        let quote = null;
+        for (let i = 0; i < input.length; i += 1) {
+            const ch = input[i];
+            if (quote) {
+                if (ch === quote) quote = null;
+                else current += ch;
+            } else if (ch === '"' || ch === "'") {
+                quote = ch;
+            } else if (/\s/.test(ch)) {
+                if (current) {
+                    tokens.push(current);
+                    current = '';
+                }
+            } else {
+                current += ch;
+            }
+        }
+        if (current) tokens.push(current);
+        return tokens;
+    };
+
+    const executeShellCommand = (rawInput) => {
+        const trimmed = rawInput.trim();
+        printShellCommand(trimmed);
+        if (!trimmed) return;
+
+        shellHistory.push(trimmed);
+        shellHistoryIdx = shellHistory.length;
+
+        // Support echo redirection: echo "text" > file or >> file
+        const redirectMatch = trimmed.match(/^echo\s+([\s\S]+?)\s*(>>|>)\s*([^\s]+)$/);
+        if (redirectMatch) {
+            let text = redirectMatch[1].trim();
+            if ((text.startsWith('"') && text.endsWith('"')) || (text.startsWith("'") && text.endsWith("'"))) {
+                text = text.slice(1, -1);
+            }
+            const isAppend = redirectMatch[2] === '>>';
+            const target = writeWorkspaceFile(redirectMatch[3], text, isAppend);
+            if (target) {
+                printShellLine(`${isAppend ? 'Appended to' : 'Updated'} ${target}`, 'shell-success');
+            } else {
+                printShellLine('Invalid filename.', 'shell-error');
+            }
+            return;
+        }
+
+        const args = parseShellArgs(trimmed);
+        const cmd = args[0].toLowerCase();
+        const rest = args.slice(1);
+
+        switch (cmd) {
+            case 'help':
+                printShellLine('Available commands:', 'shell-info');
+                printShellLine('  ls, ll                List workspace files with size and line counts');
+                printShellLine('  pwd                   Print current workspace directory');
+                printShellLine('  cat <file>            Print file contents');
+                printShellLine('  touch <file>          Create a new workspace file and open it');
+                printShellLine('  rm <file>             Remove a file from the workspace');
+                printShellLine('  open <file>           Open a file in the editor');
+                printShellLine('  wc [file]             Count lines, words, and bytes');
+                printShellLine('  grep <text> [file]    Search for text across workspace files');
+                printShellLine('  echo <text> [> file]  Print text or write/append to a file');
+                printShellLine('  node -e "<expr>"      Evaluate JavaScript inside live preview');
+                printShellLine('  run | save | format   Rebuild preview, save, or format active file');
+                printShellLine('  theme [dark|light]    Display or switch color theme');
+                printShellLine('  whoami | date         Show user info or current timestamp');
+                printShellLine('  history | clear       Show command history or clear output');
+                break;
+
+            case 'ls':
+            case 'll':
+            case 'dir': {
+                const names = Object.keys(files);
+                if (cmd === 'ls' && !rest.includes('-l') && !rest.includes('-la')) {
+                    printShellLine(names.join('   '));
+                } else {
+                    names.forEach((name) => {
+                        const text = files[name] || '';
+                        const bytes = new Blob([text]).size;
+                        const lines = text === '' ? 0 : text.split('\n').length;
+                        const marker = name === currentFile ? '*' : ' ';
+                        const dirty = isFileDirty(name) ? ' [modified]' : '';
+                        printShellLine(
+                            `${marker} ${name.padEnd(18)} ${String(bytes).padStart(6)} B   ${String(lines).padStart(4)} lines${dirty}`,
+                            name === currentFile ? 'shell-info' : ''
+                        );
+                    });
+                }
+                break;
+            }
+
+            case 'pwd':
+                printShellLine('/workspace/project-paw');
+                break;
+
+            case 'cat': {
+                const target = rest[0];
+                if (!target) {
+                    printShellLine('Usage: cat <filename>', 'shell-warn');
+                } else if (!(target in files)) {
+                    printShellLine(`cat: ${target}: No such file in workspace`, 'shell-error');
+                } else {
+                    printShellLine(files[target] || '(empty file)');
+                }
+                break;
+            }
+
+            case 'touch': {
+                const target = rest[0];
+                if (!target) {
+                    printShellLine('Usage: touch <filename>', 'shell-warn');
+                } else {
+                    const created = createFile(target);
+                    if (created) printShellLine(`Created ${created}`, 'shell-success');
+                    else printShellLine('Invalid filename.', 'shell-error');
+                }
+                break;
+            }
+
+            case 'rm': {
+                const target = rest[0];
+                if (!target) {
+                    printShellLine('Usage: rm <filename>', 'shell-warn');
+                } else if (!(target in files)) {
+                    printShellLine(`rm: ${target}: No such file`, 'shell-error');
+                } else if (Object.keys(files).length <= 1) {
+                    printShellLine('rm: cannot delete the last remaining file', 'shell-error');
+                } else {
+                    deleteFile(target);
+                    printShellLine(`Removed ${target}`, 'shell-warn');
+                }
+                break;
+            }
+
+            case 'open': {
+                const target = rest[0];
+                if (!target) {
+                    printShellLine('Usage: open <filename>', 'shell-warn');
+                } else if (!(target in files)) {
+                    printShellLine(`open: ${target}: No such file`, 'shell-error');
+                } else {
+                    openFile(target);
+                    printShellLine(`Opened ${target} in editor`, 'shell-info');
+                }
+                break;
+            }
+
+            case 'wc': {
+                const targets = rest.length > 0 ? rest : Object.keys(files);
+                let totalL = 0;
+                let totalW = 0;
+                let totalB = 0;
+                targets.forEach((name) => {
+                    if (!(name in files)) {
+                        printShellLine(`wc: ${name}: No such file`, 'shell-error');
+                        return;
+                    }
+                    const text = files[name] || '';
+                    const l = text === '' ? 0 : text.split('\n').length;
+                    const w = text.trim() ? text.trim().split(/\s+/).length : 0;
+                    const b = new Blob([text]).size;
+                    totalL += l;
+                    totalW += w;
+                    totalB += b;
+                    printShellLine(`${String(l).padStart(5)} ${String(w).padStart(6)} ${String(b).padStart(7)} ${name}`);
+                });
+                if (targets.length > 1) {
+                    printShellLine(`${String(totalL).padStart(5)} ${String(totalW).padStart(6)} ${String(totalB).padStart(7)} total`, 'shell-muted');
+                }
+                break;
+            }
+
+            case 'grep': {
+                const pattern = rest[0];
+                if (!pattern) {
+                    printShellLine('Usage: grep <pattern> [filename]', 'shell-warn');
+                    break;
+                }
+                const targetFiles = rest[1] ? [rest[1]] : Object.keys(files);
+                const needle = pattern.toLowerCase();
+                let count = 0;
+                targetFiles.forEach((name) => {
+                    if (!(name in files)) {
+                        printShellLine(`grep: ${name}: No such file`, 'shell-error');
+                        return;
+                    }
+                    files[name].split('\n').forEach((line, idx) => {
+                        if (line.toLowerCase().includes(needle)) {
+                            count += 1;
+                            printShellLine(`${name}:${idx + 1}: ${line.trim()}`);
+                        }
+                    });
+                });
+                if (count === 0) printShellLine(`No matches for "${pattern}"`, 'shell-muted');
+                break;
+            }
+
+            case 'echo':
+                printShellLine(rest.join(' '));
+                break;
+
+            case 'run':
+                updatePreview();
+                printShellLine('Preview rebuilt.', 'shell-success');
+                break;
+
+            case 'save':
+                persistWorkspace(false);
+                printShellLine('Workspace saved to local storage.', 'shell-success');
+                break;
+
+            case 'format':
+                formatCurrentFile();
+                printShellLine(`Formatted ${currentFile}.`, 'shell-info');
+                break;
+
+            case 'theme': {
+                const requested = rest[0]?.toLowerCase();
+                const current = document.documentElement.getAttribute('data-theme');
+                if (!requested) {
+                    printShellLine(`Active theme: ${current}`);
+                } else if (requested === 'dark' || requested === 'light') {
+                    if (requested !== current) toggleTheme();
+                    printShellLine(`Theme set to ${requested}`, 'shell-info');
+                } else {
+                    printShellLine('Usage: theme [dark|light]', 'shell-warn');
+                }
+                break;
+            }
+
+            case 'whoami':
+                printShellLine('paw (Sky / PawDevs @pawjects)');
+                break;
+
+            case 'date':
+                printShellLine(new Date().toString());
+                break;
+
+            case 'history':
+                shellHistory.forEach((h, i) => {
+                    printShellLine(`${String(i + 1).padStart(4)}  ${h}`, 'shell-muted');
+                });
+                break;
+
+            case 'node':
+            case 'eval': {
+                let expr = '';
+                if (cmd === 'node') {
+                    if (rest[0] === '-e' || rest[0] === '-p') {
+                        expr = trimmed.replace(/^node\s+-(e|p)\s+/i, '').trim();
+                        if ((expr.startsWith('"') && expr.endsWith('"')) || (expr.startsWith("'") && expr.endsWith("'"))) {
+                            expr = expr.slice(1, -1);
+                        }
+                    } else if (rest[0] === '-v' || rest[0] === '--version') {
+                        printShellLine('PawIDE Browser JS Runtime (ES2023)');
+                        break;
+                    } else {
+                        printShellLine('Usage: node -e "<expression>" or eval <expression>', 'shell-warn');
+                        break;
+                    }
+                } else {
+                    expr = trimmed.slice(4).trim();
+                }
+                if (!expr) {
+                    printShellLine('Provide a JavaScript expression to evaluate.', 'shell-warn');
+                } else if (previewFrame.contentWindow) {
+                    previewFrame.contentWindow.postMessage({ source: 'paw-term-repl', code: expr }, '*');
+                }
+                break;
+            }
+
+            case 'clear':
+                shellOutput.innerHTML = '';
+                break;
+
+            default:
+                printShellLine(`pawsh: command not found: ${cmd}. Type "help" for available commands.`, 'shell-error');
+        }
+    };
+
+    const setTerminalVisible = (visible, focusInput = false) => {
+        terminalVisible = visible;
+        terminalPanel.classList.toggle('hidden', !visible);
+        resizerTerminal.classList.toggle('hidden', !visible);
+        btnToggleTerminal.classList.toggle('active', visible);
+        statusTerminalBtn.classList.toggle('active', visible);
+        if (visible && focusInput && activeTerminalTab === 'shell') {
+            setTimeout(() => shellInput.focus(), 20);
+        }
+        if (editorInstance) setTimeout(() => editorInstance.layout(), 60);
+    };
+
+    const switchTerminalTab = (tabName) => {
+        activeTerminalTab = tabName;
+        document.querySelectorAll('.terminal-tab').forEach((tab) => {
+            const active = tab.dataset.termTab === tabName;
+            tab.classList.toggle('active', active);
+            tab.setAttribute('aria-selected', String(active));
+        });
+        document.getElementById('terminal-shell-view').classList.toggle('active', tabName === 'shell');
+        document.getElementById('terminal-logs-view').classList.toggle('active', tabName === 'logs');
+        if (tabName === 'shell') {
+            setTimeout(() => shellInput.focus(), 20);
+        }
+    };
+
+    const toggleMaximizeTerminal = () => {
+        terminalMaximized = !terminalMaximized;
+        terminalPanel.classList.toggle('maximized', terminalMaximized);
+        iconMaximizeTerminal.classList.toggle('ri-arrow-up-s-line', !terminalMaximized);
+        iconMaximizeTerminal.classList.toggle('ri-arrow-down-s-line', terminalMaximized);
+        if (editorInstance) setTimeout(() => editorInstance.layout(), 60);
+    };
+
+    const clearActiveTerminalView = () => {
+        if (activeTerminalTab === 'shell') {
+            shellOutput.innerHTML = '';
+        } else {
+            systemLogs.length = 0;
+            syslogOutput.innerHTML = '';
+            syslogCountEl.textContent = '0';
+        }
+    };
+
+    // Initial welcome line in shell
+    printShellLine('PawIDE Virtual Shell (pawsh) — type "help" to list commands.', 'shell-muted');
+    logSystem('info', 'PawIDE session started (@pawjects)');
+
+    // Terminal Event Bindings
+    btnToggleTerminal.addEventListener('click', () => setTerminalVisible(!terminalVisible, true));
+    statusTerminalBtn.addEventListener('click', () => setTerminalVisible(!terminalVisible, true));
+    document.getElementById('btn-close-terminal').addEventListener('click', () => setTerminalVisible(false));
+    document.getElementById('btn-maximize-terminal').addEventListener('click', toggleMaximizeTerminal);
+    document.getElementById('btn-clear-terminal').addEventListener('click', clearActiveTerminalView);
+
+    document.querySelectorAll('.terminal-tab').forEach((tab) => {
+        tab.addEventListener('click', () => switchTerminalTab(tab.dataset.termTab));
+    });
+
+    shellOutput.addEventListener('click', () => {
+        const sel = window.getSelection();
+        if (!sel || sel.isCollapsed) shellInput.focus();
+    });
+
+    shellForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = shellInput.value;
+        shellInput.value = '';
+        executeShellCommand(val);
+    });
+
+    shellInput.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (shellHistory.length > 0 && shellHistoryIdx > 0) {
+                shellHistoryIdx -= 1;
+                shellInput.value = shellHistory[shellHistoryIdx];
+            }
+        } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (shellHistoryIdx < shellHistory.length - 1) {
+                shellHistoryIdx += 1;
+                shellInput.value = shellHistory[shellHistoryIdx];
+            } else {
+                shellHistoryIdx = shellHistory.length;
+                shellInput.value = '';
+            }
+        } else if (e.key === 'Tab') {
+            e.preventDefault();
+            const val = shellInput.value;
+            const parts = val.split(/\s+/);
+            const last = parts[parts.length - 1] || '';
+            const pool = parts.length <= 1 ? SHELL_COMMANDS : Object.keys(files);
+            const matches = pool.filter((item) => item.toLowerCase().startsWith(last.toLowerCase()));
+            if (matches.length === 1) {
+                parts[parts.length - 1] = matches[0];
+                shellInput.value = parts.join(' ') + (parts.length === 1 ? ' ' : '');
+            } else if (matches.length > 1) {
+                printShellLine(matches.join('   '), 'shell-muted');
+            }
+        } else if (e.ctrlKey && e.key.toLowerCase() === 'l') {
+            e.preventDefault();
+            shellOutput.innerHTML = '';
+        } else if (e.ctrlKey && e.key.toLowerCase() === 'c') {
+            e.preventDefault();
+            printShellCommand(`${shellInput.value}^C`);
+            shellInput.value = '';
+        }
+    });
 
     // Wire Titlebar & Activity Buttons
     document.getElementById('btn-toggle-sidebar').addEventListener('click', () => toggleSidebar());
@@ -1382,6 +1910,9 @@ document.addEventListener('DOMContentLoaded', () => {
         { id: 'toggle-minimap', category: 'Editor', label: 'Toggle Minimap', shortcut: '', run: () => { settings.minimap = !settings.minimap; applySettingsAndSave(); } },
         { id: 'toggle-sidebar', category: 'View', label: 'Toggle Sidebar', shortcut: 'Ctrl+B', run: () => toggleSidebar() },
         { id: 'toggle-preview', category: 'View', label: 'Toggle Preview Pane', shortcut: 'Ctrl+\\', run: togglePreview },
+        { id: 'toggle-terminal', category: 'View', label: 'Toggle Terminal Panel', shortcut: 'Ctrl+`', run: () => setTerminalVisible(!terminalVisible, true) },
+        { id: 'open-logs', category: 'View', label: 'Show Output / System Logs', shortcut: '', run: () => { setTerminalVisible(true); switchTerminalTab('logs'); } },
+        { id: 'clear-terminal', category: 'Terminal', label: 'Clear Terminal Output', shortcut: 'Ctrl+L', run: () => { clearActiveTerminalView(); } },
         { id: 'focus-search', category: 'View', label: 'Search Across Files', shortcut: 'Ctrl+Shift+F', run: () => switchSidePanel('search') },
         { id: 'open-console', category: 'View', label: 'Open Console Panel', shortcut: '', run: () => switchPaneTab('console') },
         { id: 'theme', category: 'Preferences', label: 'Switch Dark / Light Theme', shortcut: '', run: toggleTheme },
@@ -1482,6 +2013,9 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (mod && e.key === '\\') {
             e.preventDefault();
             togglePreview();
+        } else if (mod && e.key === '`') {
+            e.preventDefault();
+            setTerminalVisible(!terminalVisible, true);
         } else if (mod && e.key === ',') {
             e.preventDefault();
             openSettings();
@@ -1509,6 +2043,7 @@ document.addEventListener('DOMContentLoaded', () => {
         dragging = target;
         target.classList.add('dragging');
         dragShield.classList.remove('hidden');
+        dragShield.style.cursor = target === resizerTerminal ? 'row-resize' : 'col-resize';
         document.body.style.userSelect = 'none';
     };
 
@@ -1517,6 +2052,7 @@ document.addEventListener('DOMContentLoaded', () => {
         dragging.classList.remove('dragging');
         dragging = null;
         dragShield.classList.add('hidden');
+        dragShield.style.cursor = '';
         document.body.style.userSelect = '';
         if (editorInstance) editorInstance.layout();
     };
@@ -1524,6 +2060,8 @@ document.addEventListener('DOMContentLoaded', () => {
     resizer1.addEventListener('mousedown', () => startDrag(resizer1));
     resizer2.addEventListener('mousedown', () => startDrag(resizer2));
     resizer2.addEventListener('touchstart', () => startDrag(resizer2), { passive: true });
+    resizerTerminal.addEventListener('mousedown', () => startDrag(resizerTerminal));
+    resizerTerminal.addEventListener('touchstart', () => startDrag(resizerTerminal), { passive: true });
 
     document.addEventListener('mouseup', stopDrag);
     document.addEventListener('touchend', stopDrag);
@@ -1550,6 +2088,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     previewPane.style.flexBasis = `${100 - pct}%`;
                 }
             }
+            if (editorInstance) editorInstance.layout();
+        } else if (dragging === resizerTerminal) {
+            const stageRect = mainStage.getBoundingClientRect();
+            const maxH = Math.floor(stageRect.height * 0.72);
+            const nextHeight = Math.min(maxH, Math.max(110, Math.round(stageRect.bottom - clientY)));
+            if (terminalMaximized) {
+                terminalMaximized = false;
+                terminalPanel.classList.remove('maximized');
+                iconMaximizeTerminal.classList.add('ri-arrow-up-s-line');
+                iconMaximizeTerminal.classList.remove('ri-arrow-down-s-line');
+            }
+            terminalPanel.style.height = `${nextHeight}px`;
             if (editorInstance) editorInstance.layout();
         }
     };

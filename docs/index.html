@@ -215,6 +215,10 @@
                     <i class="ri-layout-column-line" aria-hidden="true"></i>
                 </button>
 
+                <button class="chrome-btn active" id="btn-toggle-terminal" type="button" title="Toggle Terminal Panel (Ctrl+`)" aria-label="Toggle terminal panel">
+                    <i class="ri-terminal-box-line" aria-hidden="true"></i>
+                </button>
+
                 <button class="chrome-btn" id="btn-download" type="button" title="Export Workspace Files" aria-label="Export files">
                     <i class="ri-download-2-line" aria-hidden="true"></i>
                 </button>
@@ -376,6 +380,56 @@
                         </div>
                     </section>
                 </div>
+
+                <!-- Horizontal Splitter for Terminal Panel -->
+                <div class="splitter-h" id="resizer-terminal" role="separator" aria-orientation="horizontal" aria-label="Resize terminal panel"></div>
+
+                <!-- Bottom Terminal & System Logs Panel -->
+                <section class="terminal-panel" id="terminal-panel" aria-label="Terminal and system logs">
+                    <div class="terminal-header">
+                        <div class="terminal-tabs" role="tablist">
+                            <button class="terminal-tab active" type="button" data-term-tab="shell" role="tab" aria-selected="true">
+                                <i class="ri-terminal-line" aria-hidden="true"></i>
+                                <span>Terminal</span>
+                            </button>
+                            <button class="terminal-tab" type="button" data-term-tab="logs" role="tab" aria-selected="false">
+                                <i class="ri-file-list-3-line" aria-hidden="true"></i>
+                                <span>Output</span>
+                                <span class="term-log-count tabular" id="syslog-count">0</span>
+                            </button>
+                        </div>
+                        <div class="terminal-actions">
+                            <span class="terminal-shell-meta" id="terminal-shell-meta">pawsh &middot; /workspace/project-paw</span>
+                            <button class="panel-icon-btn" id="btn-clear-terminal" type="button" title="Clear active panel (Ctrl+L)" aria-label="Clear terminal">
+                                <i class="ri-forbid-2-line" aria-hidden="true"></i>
+                            </button>
+                            <button class="panel-icon-btn" id="btn-maximize-terminal" type="button" title="Maximize / Restore panel" aria-label="Maximize or restore terminal panel">
+                                <i class="ri-arrow-up-s-line" id="icon-maximize-terminal" aria-hidden="true"></i>
+                            </button>
+                            <button class="panel-icon-btn" id="btn-close-terminal" type="button" title="Close panel (Ctrl+`)" aria-label="Close terminal panel">
+                                <i class="ri-close-line" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="terminal-body">
+                        <!-- Virtual Shell View -->
+                        <div class="terminal-view active" id="terminal-shell-view">
+                            <div class="shell-output" id="shell-output" role="log" aria-live="polite"></div>
+                            <form class="shell-input-row" id="shell-form">
+                                <span class="shell-prompt" aria-hidden="true">
+                                    <span class="prompt-user">paw@project-paw</span><span class="prompt-sep">:</span><span class="prompt-dir">~</span><span class="prompt-dollar">$</span>
+                                </span>
+                                <input type="text" id="shell-input" placeholder="Type 'help' for available commands..." autocomplete="off" spellcheck="false" aria-label="Terminal command input">
+                            </form>
+                        </div>
+
+                        <!-- System Logs View -->
+                        <div class="terminal-view" id="terminal-logs-view">
+                            <div class="syslog-output" id="syslog-output" role="log" aria-live="polite"></div>
+                        </div>
+                    </div>
+                </section>
             </main>
         </div>
 
@@ -386,6 +440,10 @@
                     <span id="status-error" class="diag-item">0 errors</span>
                     <span class="status-sep" aria-hidden="true">&middot;</span>
                     <span id="status-warn" class="diag-item">0 warnings</span>
+                </button>
+                <button class="status-btn" id="status-terminal" type="button" title="Toggle Terminal Panel (Ctrl+`)">
+                    <i class="ri-terminal-line" aria-hidden="true"></i>
+                    <span>Terminal</span>
                 </button>
                 <span class="status-text" id="status-save-state">Saved</span>
             </div>
