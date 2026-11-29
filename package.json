@@ -7,8 +7,8 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node -e \"console.log('Static site build complete')\"",
-    "lint": "node --check server.js && node --check docs/script.js && node --check docs/sw.js"
+    "build": "node -e \"console.log('Static site ready in public/')\"",
+    "lint": "node --check server.js && node --check public/script.js && node --check public/sw.js"
   },
   "dependencies": {
     "express": "^4.21.2"

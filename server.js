@@ -5,16 +5,14 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const HOST = '0.0.0.0';
 
-const docsDir = path.join(__dirname, 'docs');
-const assetsDir = path.join(__dirname, 'assets');
+const publicDir = path.join(__dirname, 'public');
 
-app.use('/assets', express.static(assetsDir));
-app.use(express.static(docsDir));
+app.use(express.static(publicDir));
 
 app.get('*', (_req, res) => {
-  res.sendFile(path.join(docsDir, 'index.html'));
+  res.sendFile(path.join(publicDir, 'index.html'));
 });
 
 app.listen(PORT, HOST, () => {
-  console.log(`PawIDE static server running at http://${HOST}:${PORT}`);
+  console.log(`PawIDE server running at http://${HOST}:${PORT}`);
 });
