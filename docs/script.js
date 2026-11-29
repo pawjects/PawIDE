@@ -224,22 +224,62 @@ const STORAGE_SETTINGS_KEY = 'pawide-settings-v2';
 const STORAGE_THEME_KEY = 'pawide-theme';
 
 function getLanguageFromFilename(name) {
-    const ext = name.split('.').pop().toLowerCase();
+    const ext = name.includes('.') ? name.split('.').pop().toLowerCase() : '';
     if (ext === 'html' || ext === 'htm') return 'html';
-    if (ext === 'css') return 'css';
-    if (ext === 'js' || ext === 'mjs') return 'javascript';
+    if (ext === 'css' || ext === 'scss' || ext === 'sass') return 'css';
+    if (ext === 'js' || ext === 'mjs' || ext === 'cjs' || ext === 'jsx') return 'javascript';
+    if (ext === 'ts' || ext === 'tsx') return 'typescript';
     if (ext === 'json') return 'json';
+    if (ext === 'md' || ext === 'markdown') return 'markdown';
+    if (ext === 'xml' || ext === 'svg') return 'xml';
     return 'plaintext';
 }
 
 function getLanguageLabel(lang) {
-    const map = { html: 'HTML', css: 'CSS', javascript: 'JavaScript', json: 'JSON', plaintext: 'Plain Text' };
+    const map = {
+        html: 'HTML',
+        css: 'CSS',
+        javascript: 'JavaScript',
+        typescript: 'TypeScript',
+        json: 'JSON',
+        markdown: 'Markdown',
+        xml: 'XML',
+        plaintext: 'Plain Text'
+    };
     return map[lang] || 'Plain Text';
 }
 
-function getFileBadge(lang) {
-    const map = { html: '<>', css: '#', javascript: 'JS', json: '{}', plaintext: 'TX' };
-    return map[lang] || 'TX';
+const FILE_ICON_MAP = {
+    html: { icon: 'devicon-html5-plain', colorClass: 'ext-html' },
+    htm: { icon: 'devicon-html5-plain', colorClass: 'ext-html' },
+    css: { icon: 'devicon-css3-plain', colorClass: 'ext-css' },
+    scss: { icon: 'devicon-sass-original', colorClass: 'ext-scss' },
+    sass: { icon: 'devicon-sass-original', colorClass: 'ext-scss' },
+    js: { icon: 'devicon-javascript-plain', colorClass: 'ext-js' },
+    mjs: { icon: 'devicon-javascript-plain', colorClass: 'ext-js' },
+    cjs: { icon: 'devicon-javascript-plain', colorClass: 'ext-js' },
+    jsx: { icon: 'devicon-react-original', colorClass: 'ext-jsx' },
+    ts: { icon: 'devicon-typescript-plain', colorClass: 'ext-ts' },
+    tsx: { icon: 'devicon-typescript-plain', colorClass: 'ext-ts' },
+    json: { icon: 'devicon-json-plain', colorClass: 'ext-json' },
+    md: { icon: 'devicon-markdown-original', colorClass: 'ext-md' },
+    markdown: { icon: 'devicon-markdown-original', colorClass: 'ext-md' },
+    xml: { icon: 'devicon-xml-plain', colorClass: 'ext-xml' },
+    svg: { icon: 'devicon-xml-plain', colorClass: 'ext-xml' },
+    txt: { icon: 'ri-file-text-line', colorClass: 'ext-default' }
+};
+
+function getFileIconInfo(filename) {
+    const ext = filename.includes('.') ? filename.split('.').pop().toLowerCase() : '';
+    return FILE_ICON_MAP[ext] || { icon: 'ri-file-code-line', colorClass: 'ext-default' };
+}
+
+function createFileIconElement(filename) {
+    const info = getFileIconInfo(filename);
+    const icon = document.createElement('i');
+    icon.className = `file-icon ${info.icon} ${info.colorClass}`;
+    icon.setAttribute('aria-hidden', 'true');
+    return icon;
 }
 
 function loadInitialFiles() {
@@ -342,6 +382,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const folderToggle = document.getElementById('folder-toggle');
     const newFileRow = document.getElementById('new-file-row');
     const newFileInput = document.getElementById('new-file-input');
+    const breadcrumbFileIcon = document.getElementById('breadcrumb-file-icon');
     const breadcrumbFile = document.getElementById('breadcrumb-file');
     const breadcrumbMeta = document.getElementById('breadcrumb-meta');
     const titlebarContext = document.getElementById('titlebar-context');
@@ -416,21 +457,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const names = Object.keys(files);
 
         names.forEach((filename) => {
-            const lang = getLanguageFromFilename(filename);
             const li = document.createElement('li');
             li.className = 'file-item' + (filename === currentFile ? ' active' : '');
             li.setAttribute('role', 'treeitem');
             li.dataset.file = filename;
 
-            const badge = document.createElement('span');
-            badge.className = `file-badge lang-${lang}`;
-            badge.textContent = getFileBadge(lang);
+            const iconEl = createFileIconElement(filename);
 
             const nameSpan = document.createElement('span');
             nameSpan.className = 'file-name';
             nameSpan.textContent = filename;
 
-            li.appendChild(badge);
+            li.appendChild(iconEl);
             li.appendChild(nameSpan);
 
             if (isFileDirty(filename)) {
@@ -446,7 +484,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 delBtn.className = 'file-delete-btn';
                 delBtn.title = `Delete ${filename}`;
                 delBtn.setAttribute('aria-label', `Delete ${filename}`);
-                delBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>';
+                delBtn.innerHTML = '<i class="ri-delete-bin-6-line" aria-hidden="true"></i>';
                 delBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
                     deleteFile(filename);
@@ -463,21 +501,18 @@ document.addEventListener('DOMContentLoaded', () => {
         editorTabsEl.innerHTML = '';
         openTabs.forEach((filename) => {
             if (!(filename in files)) return;
-            const lang = getLanguageFromFilename(filename);
             const tab = document.createElement('div');
             tab.className = 'editor-tab' + (filename === currentFile ? ' active' : '');
             tab.setAttribute('role', 'tab');
             tab.setAttribute('aria-selected', filename === currentFile ? 'true' : 'false');
             tab.dataset.file = filename;
 
-            const badge = document.createElement('span');
-            badge.className = `file-badge lang-${lang}`;
-            badge.textContent = getFileBadge(lang);
+            const iconEl = createFileIconElement(filename);
 
             const label = document.createElement('span');
             label.textContent = filename;
 
-            tab.appendChild(badge);
+            tab.appendChild(iconEl);
             tab.appendChild(label);
 
             if (isFileDirty(filename)) {
@@ -492,7 +527,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 closeBtn.className = 'tab-close';
                 closeBtn.title = `Close ${filename}`;
                 closeBtn.setAttribute('aria-label', `Close ${filename}`);
-                closeBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>';
+                closeBtn.innerHTML = '<i class="ri-close-line" aria-hidden="true"></i>';
                 closeBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
                     closeTab(filename);
@@ -613,6 +648,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
     const updateBreadcrumb = () => {
         breadcrumbFile.textContent = currentFile;
+        if (breadcrumbFileIcon) {
+            const info = getFileIconInfo(currentFile);
+            breadcrumbFileIcon.className = `file-icon ${info.icon} ${info.colorClass}`;
+        }
         titlebarContext.textContent = `project-paw / ${currentFile}`;
         const content = files[currentFile] || '';
         const lineCount = content === '' ? 1 : content.split('\n').length;
@@ -986,12 +1025,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const header = document.createElement('div');
                 header.className = 'search-file-header';
+                const nameWrap = document.createElement('span');
+                nameWrap.className = 'search-file-name';
+                nameWrap.appendChild(createFileIconElement(filename));
                 const fileSpan = document.createElement('span');
                 fileSpan.textContent = filename;
+                nameWrap.appendChild(fileSpan);
                 const countSpan = document.createElement('span');
                 countSpan.className = 'search-file-count';
                 countSpan.textContent = String(matches.length);
-                header.appendChild(fileSpan);
+                header.appendChild(nameWrap);
                 header.appendChild(countSpan);
                 group.appendChild(header);
 
@@ -1166,15 +1209,23 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Folder collapse & New File inline input
+    const folderIcon = folderToggle.querySelector('.folder-icon');
+    const setFolderExpanded = (isExpanded) => {
+        folderToggle.setAttribute('aria-expanded', String(isExpanded));
+        fileListEl.classList.toggle('collapsed', !isExpanded);
+        if (folderIcon) {
+            folderIcon.classList.toggle('ri-folder-open-line', isExpanded);
+            folderIcon.classList.toggle('ri-folder-line', !isExpanded);
+        }
+    };
+
     folderToggle.addEventListener('click', () => {
         const expanded = folderToggle.getAttribute('aria-expanded') === 'true';
-        folderToggle.setAttribute('aria-expanded', String(!expanded));
-        fileListEl.classList.toggle('collapsed', expanded);
+        setFolderExpanded(!expanded);
     });
 
     document.getElementById('btn-new-file').addEventListener('click', () => {
-        folderToggle.setAttribute('aria-expanded', 'true');
-        fileListEl.classList.remove('collapsed');
+        setFolderExpanded(true);
         newFileRow.classList.remove('hidden');
         newFileInput.value = '';
         newFileInput.focus();

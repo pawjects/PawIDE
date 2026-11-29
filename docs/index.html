@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#141518">
-    <meta name="description" content="PawIDE — Browser-based HTML, CSS, and JavaScript code editor with live preview and console.">
+    <meta name="description" content="PawIDE — Browser-based HTML, CSS, and JavaScript code editor with live preview and console by @pawjects.">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -20,6 +20,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;1,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 
+    <!-- Webicon Libraries: Remix Icon (UI chrome) & Devicon (file extensions) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/devicon.min.css">
+
     <link rel="stylesheet" href="style.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
 </head>
@@ -30,12 +34,14 @@
     <div id="settings-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <div class="modal-box">
             <div class="modal-header">
-                <h2 id="settings-title">Editor Settings</h2>
+                <h2 id="settings-title">Settings</h2>
                 <button id="close-settings" class="icon-btn" type="button" title="Close settings (Esc)" aria-label="Close settings">
-                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+                    <i class="ri-close-line" aria-hidden="true"></i>
                 </button>
             </div>
             <div class="modal-body">
+                <div class="settings-section-label">Editor</div>
+
                 <div class="setting-row">
                     <div class="setting-info">
                         <label for="setting-fontsize" class="setting-title">Font Size</label>
@@ -117,9 +123,45 @@
                         <span class="slider"></span>
                     </label>
                 </div>
+
+                <!-- Owner Details Section -->
+                <div class="settings-section-label owner-section-label">Owner &amp; Project</div>
+
+                <div class="owner-block">
+                    <div class="owner-head">
+                        <img src="assets/icon-192.png" alt="PawIDE icon" class="owner-avatar" referrerpolicy="no-referrer" onerror="this.style.display='none'">
+                        <div class="owner-identity">
+                            <div class="owner-name">PAWJECTS <span class="owner-handle">@pawjects</span></div>
+                            <p class="owner-bio">Browser-based HTML, CSS, and JavaScript code editor built with Monaco Editor.</p>
+                        </div>
+                    </div>
+
+                    <div class="owner-meta-list">
+                        <div class="owner-meta-row">
+                            <span class="owner-meta-key"><i class="ri-user-3-line" aria-hidden="true"></i> Maintainer</span>
+                            <span class="owner-meta-val">Sky / PawDevs (@pawjects)</span>
+                        </div>
+                        <div class="owner-meta-row">
+                            <span class="owner-meta-key"><i class="ri-github-fill" aria-hidden="true"></i> GitHub</span>
+                            <a class="owner-link" href="https://github.com/pawjects" target="_blank" rel="noopener noreferrer">
+                                github.com/pawjects <i class="ri-external-link-line" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="owner-meta-row">
+                            <span class="owner-meta-key"><i class="ri-code-s-slash-line" aria-hidden="true"></i> Repository</span>
+                            <a class="owner-link" href="https://github.com/pawjects/PawIDE" target="_blank" rel="noopener noreferrer">
+                                pawjects/PawIDE <i class="ri-external-link-line" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="owner-meta-row">
+                            <span class="owner-meta-key"><i class="ri-scales-3-line" aria-hidden="true"></i> License</span>
+                            <span class="owner-meta-val">MIT License &middot; &copy; 2026 Sky / PawDevs</span>
+                        </div>
+                    </div>
+                </div>
             </div>
             <div class="modal-footer">
-                <span class="setting-desc">Changes save automatically to local storage</span>
+                <span class="setting-desc">Settings save automatically to local storage</span>
                 <button id="btn-reset-workspace" class="btn-danger-ghost" type="button">Reset Workspace</button>
             </div>
         </div>
@@ -129,7 +171,7 @@
     <div id="command-palette" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Command palette">
         <div class="cmd-box">
             <div class="cmd-input-wrapper">
-                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+                <i class="ri-search-line" aria-hidden="true"></i>
                 <input type="text" id="cmd-input" placeholder="Type a command..." autocomplete="off" spellcheck="false">
                 <kbd class="cmd-esc">Esc</kbd>
             </div>
@@ -143,17 +185,17 @@
         <header class="titlebar">
             <div class="titlebar-left">
                 <button class="chrome-btn" id="btn-toggle-sidebar" type="button" title="Toggle Sidebar (Ctrl+B)" aria-label="Toggle sidebar">
-                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="1.75" y="2.25" width="12.5" height="11.5" rx="1.5"/><path d="M5.75 2.25v11.5"/></svg>
+                    <i class="ri-layout-left-line" aria-hidden="true"></i>
                 </button>
                 <span class="brand-mark">
-                    <svg class="brand-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 4.5L2 8l3.5 3.5"/><path d="M10.5 4.5L14 8l-3.5 3.5"/><path d="M9 3L7 13"/></svg>
+                    <i class="ri-code-s-slash-line brand-icon" aria-hidden="true"></i>
                     <span class="brand-name">PawIDE</span>
                 </span>
             </div>
 
             <div class="titlebar-center">
                 <button class="command-trigger" id="btn-command-palette" type="button" title="Open Command Palette (Ctrl+K)">
-                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+                    <i class="ri-search-line" aria-hidden="true"></i>
                     <span class="command-trigger-label" id="titlebar-context">project-paw</span>
                     <kbd>Ctrl K</kbd>
                 </button>
@@ -161,24 +203,24 @@
 
             <div class="titlebar-right">
                 <button class="chrome-btn hidden" id="btn-install" type="button" title="Install Desktop App">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5m0 0L5.25 7.25M8 10l2.75-2.75"/><path d="M2.5 11.5v1.25A1.25 1.25 0 003.75 14h8.5a1.25 1.25 0 001.25-1.25V11.5"/></svg>
+                    <i class="ri-install-line" aria-hidden="true"></i>
                     <span class="btn-label">Install</span>
                 </button>
 
                 <button class="chrome-btn" id="btn-format" type="button" title="Format Document (Shift+Alt+F)" aria-label="Format document">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 4h11M2.5 7.5h7.5M2.5 11h9.5M12 7.5l1.5 1.5L12 10.5"/></svg>
+                    <i class="ri-align-left" aria-hidden="true"></i>
                 </button>
 
                 <button class="chrome-btn" id="btn-toggle-preview" type="button" title="Toggle Preview Pane (Ctrl+\)" aria-label="Toggle preview pane">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="1.75" y="2.25" width="12.5" height="11.5" rx="1.5"/><path d="M8.5 2.25v11.5"/></svg>
+                    <i class="ri-layout-column-line" aria-hidden="true"></i>
                 </button>
 
                 <button class="chrome-btn" id="btn-download" type="button" title="Export Workspace Files" aria-label="Export files">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5m0 0L5.25 7.25M8 10l2.75-2.75"/><path d="M2.5 11.5v1.25A1.25 1.25 0 003.75 14h8.5a1.25 1.25 0 001.25-1.25V11.5"/></svg>
+                    <i class="ri-download-2-line" aria-hidden="true"></i>
                 </button>
 
                 <button class="btn-run" id="btn-run" type="button" title="Run Preview (Ctrl+Enter)">
-                    <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.75l9.5 5.25L4 13.25V2.75z"/></svg>
+                    <i class="ri-play-fill" aria-hidden="true"></i>
                     <span>Run</span>
                 </button>
             </div>
@@ -190,18 +232,18 @@
             <nav class="activity-bar" aria-label="Workspace views">
                 <div class="activity-top">
                     <button class="activity-btn active" type="button" title="Explorer (Ctrl+Shift+E)" data-panel="explorer" aria-label="Explorer">
-                        <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"><path d="M3.5 2.25h5.25L12.5 6v7.75a.75.75 0 01-.75.75h-8.25a.75.75 0 01-.75-.75V3a.75.75 0 01.75-.75z"/><path d="M8.5 2.25V6h4"/></svg>
+                        <i class="ri-file-copy-2-line" aria-hidden="true"></i>
                     </button>
                     <button class="activity-btn" type="button" title="Search in Files (Ctrl+Shift+F)" data-panel="search" aria-label="Search in files">
-                        <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+                        <i class="ri-search-line" aria-hidden="true"></i>
                     </button>
                 </div>
                 <div class="activity-bottom">
                     <button class="activity-btn" id="theme-toggle" type="button" title="Switch Color Theme" aria-label="Switch color theme">
-                        <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.75"/><path d="M8 2.25v11.5a5.75 5.75 0 000-11.5z" fill="currentColor"/></svg>
+                        <i class="ri-contrast-2-line" aria-hidden="true"></i>
                     </button>
-                    <button class="activity-btn" id="btn-settings" type="button" title="Editor Settings (Ctrl+,)" aria-label="Editor settings">
-                        <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.25"/><path d="M13.2 9.55l.9.7a.5.5 0 01.1.63l-.85 1.47a.5.5 0 01-.6.22l-1.06-.42a4.8 4.8 0 01-1.08.62l-.16 1.13a.5.5 0 01-.5.42H8.25a.5.5 0 01-.5-.42l-.16-1.13a4.8 4.8 0 01-1.08-.62l-1.06.42a.5.5 0 01-.6-.22l-.85-1.47a.5.5 0 01.1-.63l.9-.7a4.9 4.9 0 010-1.24l-.9-.7a.5.5 0 01-.1-.63l.85-1.47a.5.5 0 01.6-.22l1.06.42c.33-.25.7-.46 1.08-.62l.16-1.13a.5.5 0 01.5-.42h1.7a.5.5 0 01.5.42l.16 1.13c.38.16.75.37 1.08.62l1.06-.42a.5.5 0 01.6.22l.85 1.47a.5.5 0 01-.1.63l-.9.7c.05.41.05.83 0 1.24z"/></svg>
+                    <button class="activity-btn" id="btn-settings" type="button" title="Settings &amp; About (Ctrl+,)" aria-label="Settings">
+                        <i class="ri-settings-3-line" aria-hidden="true"></i>
                     </button>
                 </div>
             </nav>
@@ -214,14 +256,15 @@
                         <span class="panel-title">Explorer</span>
                         <div class="panel-actions">
                             <button class="panel-icon-btn" id="btn-new-file" type="button" title="New File" aria-label="New file">
-                                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M8 3.25v9.5M3.25 8h9.5"/></svg>
+                                <i class="ri-file-add-line" aria-hidden="true"></i>
                             </button>
                         </div>
                     </div>
 
                     <div class="panel-body">
                         <button class="folder-row" id="folder-toggle" type="button" aria-expanded="true">
-                            <svg class="chevron-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6L8 9.5 11.5 6"/></svg>
+                            <i class="ri-arrow-down-s-line chevron-icon" aria-hidden="true"></i>
+                            <i class="ri-folder-open-line folder-icon" aria-hidden="true"></i>
                             <span class="folder-label">project-paw</span>
                         </button>
 
@@ -261,7 +304,8 @@
                         <div class="breadcrumb-bar">
                             <span class="breadcrumb-path">
                                 <span>project-paw</span>
-                                <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg>
+                                <i class="ri-arrow-right-s-line breadcrumb-sep" aria-hidden="true"></i>
+                                <i id="breadcrumb-file-icon" class="file-icon devicon-html5-plain ext-html" aria-hidden="true"></i>
                                 <span id="breadcrumb-file" class="breadcrumb-current">index.html</span>
                             </span>
                             <span class="breadcrumb-meta" id="breadcrumb-meta">0 lines</span>
@@ -287,18 +331,18 @@
 
                             <div class="pane-toolbar" id="preview-toolbar">
                                 <div class="viewport-group" role="group" aria-label="Preview viewport size">
-                                    <button class="viewport-btn active" type="button" data-device="desktop" title="Desktop viewport">
-                                        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="1.75" y="2.5" width="12.5" height="8.5" rx="1"/><path d="M5.5 13.5h5M8 11v2.5"/></svg>
+                                    <button class="viewport-btn active" type="button" data-device="desktop" title="Desktop viewport" aria-label="Desktop viewport">
+                                        <i class="ri-macbook-line" aria-hidden="true"></i>
                                     </button>
-                                    <button class="viewport-btn" type="button" data-device="tablet" title="Tablet viewport (768px)">
-                                        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="3" y="1.75" width="10" height="12.5" rx="1.25"/><path d="M7.25 12h1.5"/></svg>
+                                    <button class="viewport-btn" type="button" data-device="tablet" title="Tablet viewport (768px)" aria-label="Tablet viewport">
+                                        <i class="ri-tablet-line" aria-hidden="true"></i>
                                     </button>
-                                    <button class="viewport-btn" type="button" data-device="mobile" title="Mobile viewport (375px)">
-                                        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="4.5" y="1.75" width="7" height="12.5" rx="1.25"/><path d="M7.25 12h1.5"/></svg>
+                                    <button class="viewport-btn" type="button" data-device="mobile" title="Mobile viewport (375px)" aria-label="Mobile viewport">
+                                        <i class="ri-smartphone-line" aria-hidden="true"></i>
                                     </button>
                                 </div>
                                 <button class="panel-icon-btn" id="btn-reload-preview" type="button" title="Reload preview" aria-label="Reload preview">
-                                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M13.25 8a5.25 5.25 0 11-1.3-3.45"/><path d="M13.25 2.5v2.75H10.5"/></svg>
+                                    <i class="ri-refresh-line" aria-hidden="true"></i>
                                 </button>
                             </div>
 
@@ -309,7 +353,7 @@
                                     <button class="filter-btn" type="button" data-filter="warn">Warnings</button>
                                 </div>
                                 <button class="panel-icon-btn" id="btn-clear-console" type="button" title="Clear console" aria-label="Clear console">
-                                    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.75"/><path d="M4.25 4.25l7.5 7.5"/></svg>
+                                    <i class="ri-forbid-2-line" aria-hidden="true"></i>
                                 </button>
                             </div>
                         </div>
