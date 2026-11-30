@@ -1,10 +1,9 @@
-const CACHE_NAME = 'pawide-pwa-v6';
+const CACHE_NAME = 'pawide-pwa-v8';
 const ASSETS_TO_CACHE = [
-    './',
-    './index.html',
-    './style.css',
-    './script.js',
-    './manifest.json'
+    '/',
+    '/style.css',
+    '/script.js',
+    '/manifest.json'
 ];
 
 self.addEventListener('install', (event) => {

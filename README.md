@@ -1,52 +1,45 @@
-<div align="center">
-  <img src="assets/icon-192.png" alt="PawIDE Logo" width="100"/>
-  <h1>PawIDE</h1>
-  <p><strong>A progressive, web-based HTML/CSS/JS compiler built by PAWJECTS.</strong></p>
-  
-  [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-  [![PWA Ready](https://img.shields.io/badge/PWA-Ready-success.svg)](#)
-  [![Editor](https://img.shields.io/badge/Powered_by-Monaco_Editor-007acc.svg)](#)
-</div>
+# PawIDE
 
-<br/>
+Browser-based HTML, CSS, and JavaScript code editor built by [@pawjects](https://github.com/pawjects) with Monaco Editor.
 
-## 🚀 Overview
+## Features
 
-PawIDE is a lightning-fast, Single Page Application (SPA) compiler that brings a desktop-class coding experience to your browser. Featuring a VS Code-inspired UI, live preview, and integrated console, PawIDE is fully mobile-responsive and PWA-ready—meaning you can install it directly to your device and code offline.
+- **Monaco Editor** with custom dark and light syntax themes, formatting, minimap, and configurable indentation/word wrap.
+- **Multi-file Workspace** with file creation/deletion, extension-mapped icons, cross-file search, and local storage persistence.
+- **Live Preview & Console** with responsive desktop, tablet, and mobile viewports, log filtering, and an inline JavaScript REPL.
+- **Integrated Terminal & Output** with a workspace virtual shell (`pawsh`) and chronological IDE activity logs.
+- **PWA Support** with offline caching via service worker and installable web app manifest.
 
-## ✨ Features
+## Local Development
 
-* **Monaco Editor Integration:** Enjoy the same syntax highlighting, minimap, and smooth cursor animations as VS Code.
-* **Progressive Web App (PWA):** Install PawIDE on your desktop or mobile device for native-like performance and offline capabilities.
-* **Real-time Live Preview:** Instantly see your HTML, CSS, and JS changes rendered alongside your code.
-* **Integrated Console:** A custom virtual console captures and displays your JS logs, warnings, and errors inside the preview.
-* **Frictionless Sharing:** Export your entire workspace to a JSON file or generate a shareable URL to collaborate instantly.
-* **Mobile Optimized:** A tailored UI that fluidly adapts from ultra-wide monitors down to portrait smartphone screens.
+```bash
+npm install
+npm run dev
+```
 
-## 🛠️ Tech Stack
+The app runs at `http://localhost:3000`.
 
-* **HTML5, CSS3, Vanilla JavaScript (ES6+)**
-* **Monaco Editor** (Core editor engine)
-* **Service Workers & Web App Manifest** (PWA features)
+## Deploying to Vercel
 
-## 📦 Installation & Setup
+This repository is preconfigured for static deployment on Vercel via `vercel.json` (`outputDirectory: "src"`).
 
-PawIDE is a static application. No complex build tools or Node.js backends are required.
+1. Import the repository into [Vercel](https://vercel.com/new) (or run `npx vercel` from the project root).
+2. Keep the default project settings—Vercel reads `vercel.json` and serves `src/` directly with no build step required.
 
-1. **Clone the repository:**
-   ```bash
-   git clone [https://github.com/pawjects/PawIDE.git](https://github.com/pawjects/PawIDE.git)
-   ```
-2. **Launch:** Open `index.html` in your favorite modern browser. 
-*(Note: To test the Service Worker/PWA installation locally, you must serve the files via a local HTTP server, like VS Code Live Server or Python's `http.server`).*
+## Structure
 
-## 📱 Mobile Workspace
-To ensure a smooth mobile coding experience, PawIDE shifts into a stacked layout on smaller screens. Tap the layout toggles in the top bar to switch between Editor and Preview modes seamlessly.
+```text
+src/             Static application files served in production
+  assets/        PWA app icons
+  index.html
+  style.css
+  script.js
+  manifest.json
+  sw.js
+server.js        Local development static server
+vercel.json      Vercel deployment configuration
+```
 
-## 🤝 Contributing
-Contributions are always welcome! Feel free to open an issue or submit a Pull Request.
+## License
 
----
-<div align="center">
-  Crafted with 🐾 by <strong>pawjects</strong>
-</div>
+MIT © 2026 Sky / PawDevs ([@pawjects](https://github.com/pawjects))
