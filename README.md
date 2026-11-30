@@ -21,15 +21,15 @@ The app runs at `http://localhost:3000`.
 
 ## Deploying to Vercel
 
-This repository is preconfigured for static deployment on Vercel via `vercel.json` (`outputDirectory: "public"`).
+This repository is preconfigured for static deployment on Vercel via `vercel.json` (`outputDirectory: "src"`).
 
 1. Import the repository into [Vercel](https://vercel.com/new) (or run `npx vercel` from the project root).
-2. Keep the default project settings—Vercel reads `vercel.json` and serves `public/` directly with no build step required.
+2. Keep the default project settings—Vercel reads `vercel.json` and serves `src/` directly with no build step required.
 
 ## Structure
 
 ```text
-public/          Static application files served in production
+src/             Static application files served in production
   assets/        PWA app icons
   index.html
   style.css
